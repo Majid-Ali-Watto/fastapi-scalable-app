@@ -70,13 +70,6 @@ def _body_for_log(body: bytes, content_type: str | None):
     }
 
 
-def _restore_request_body(request: Request, body: bytes):
-    async def receive():
-        return {"type": "http.request", "body": body, "more_body": False}
-
-    request._receive = receive
-
-
 async def log_requests_middleware(request: Request, call_next):
     structlog.contextvars.clear_contextvars()
 
@@ -90,7 +83,6 @@ async def log_requests_middleware(request: Request, call_next):
 
     start_time = time.perf_counter()
     request_body = await request.body()
-    _restore_request_body(request, request_body)
 
     logger.info(
         "http_request",

@@ -1,5 +1,7 @@
 # fastapi-scalable-app
 
+[![Tests](https://github.com/Majid-Ali-Watto/fastapi-scalable-app/actions/workflows/test.yml/badge.svg)](https://github.com/Majid-Ali-Watto/fastapi-scalable-app/actions/workflows/test.yml)
+
 A modular FastAPI starter with async SQLAlchemy, PostgreSQL, Redis caching, Alembic migrations, and a full observability stack (Prometheus, Grafana and ELK). It all runs with Docker Compose, so you don't need Python or a database installed.
 
 It has two small example modules, `users` and `products`, that show how the layers fit together. Use it to learn the structure or to start a new service. It is not production-ready yet: see [Known issues](#known-issues).
@@ -10,6 +12,7 @@ It has two small example modules, `users` and `products`, that show how the laye
 - **Clear layers.** Routers handle HTTP, services hold the rules, and repositories hold the SQL. Dependencies are injected, so services are tested without a database.
 - **One transaction per request.** `get_db` commits when the request succeeds and rolls back when it fails.
 - **Read caching with targeted invalidation.** Product reads are cached in Redis for 5 minutes. A write clears only that product, the full list and the lists of its previous and new owners.
+- **Hashed passwords.** Argon2id, run in a thread so hashing doesn't block other requests.
 - **Traceable logs.** Every log line of a request carries the same `request_id`. Passwords, tokens and other secrets are redacted from logged JSON bodies.
 - **Metrics per route.** Requests are counted and timed by route template, such as `/products/{product_id}`, so one endpoint is one series.
 
@@ -80,10 +83,8 @@ All routes are under `/api/v1`.
 
 ## Known issues
 
-- **Passwords are not hashed.** They are stored with a placeholder prefix. Add a real hash such as Argon2 before storing any real password.
-- **Requests with a body return a 500**, although the data is saved. The logging middleware replays the request body in a way the pinned Starlette version rejects. One test fails for the same reason.
-- **Deleting a product's only owner** makes that product, and lists that include it, return a 500, because a response needs at least one owner.
-- There is no authentication, pagination or CI yet.
+- There is no authentication or pagination yet.
+- After a user is deleted, cached product reads can still list them as an owner for up to 5 minutes.
 
 ## More
 

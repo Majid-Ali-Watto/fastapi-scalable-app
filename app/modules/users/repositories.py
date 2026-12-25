@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.security import hash_password
 from app.modules.products.models import Product
 from app.modules.users.models import User
 from app.modules.users.schemas import UserUpdate
@@ -44,7 +45,7 @@ class UserRepository:
         for key, value in update_data.items():
             setattr(user, key, value)
         if password is not None:
-            user.hashed_password = f"secured-hash-{password}"
+            user.hashed_password = await hash_password(password)
 
         await self.db.flush()
         return user

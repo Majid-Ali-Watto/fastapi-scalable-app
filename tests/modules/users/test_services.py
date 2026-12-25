@@ -1,9 +1,12 @@
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from argon2 import PasswordHasher
 from fastapi import HTTPException
 
-from app.modules.users.schemas import UserCreate
+from app.modules.users.models import User
+from app.modules.users.repositories import UserRepository
+from app.modules.users.schemas import UserCreate, UserUpdate
 from app.modules.users.services import UserService
 
 
@@ -25,6 +28,7 @@ async def test_register_user_success():
 
     assert result.username == "testuser"
     assert result.email == "test@example.com"
+    assert PasswordHasher().verify(result.hashed_password, "securepassword")
     mock_repo.get_by_email.assert_called_once_with("test@example.com")
     mock_repo.get_by_username.assert_called_once_with("testuser")
     mock_repo.create.assert_called_once()
@@ -61,3 +65,14 @@ async def test_register_user_wraps_unexpected_errors():
 
     assert exc_info.value.status_code == 500
     assert exc_info.value.detail == "Internal server error"
+
+
+@pytest.mark.asyncio
+async def test_update_user_hashes_new_password(monkeypatch):
+    user = User(id=1, username="testuser", email="test@example.com", hashed_password="old")
+    repository = UserRepository(db=AsyncMock())
+    monkeypatch.setattr(repository, "get_by_id", AsyncMock(return_value=user))
+
+    await repository.update(1, UserUpdate(password="newpassword"))
+
+    assert PasswordHasher().verify(user.hashed_password, "newpassword")

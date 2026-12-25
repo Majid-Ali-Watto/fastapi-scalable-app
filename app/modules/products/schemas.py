@@ -21,3 +21,4 @@ class ProductInDB(ProductBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    owner_ids: list[int]  # may be empty: deleting a user removes them as an owner

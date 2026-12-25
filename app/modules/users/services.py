@@ -1,6 +1,7 @@
 import structlog
 from fastapi import HTTPException, status
 
+from app.core.security import hash_password
 from app.modules.users.models import User
 from app.modules.users.repositories import UserRepository
 from app.modules.users.schemas import UserCreate, UserUpdate
@@ -63,7 +64,7 @@ class UserService:
             new_user = User(
                 username=payload.username,
                 email=payload.email,
-                hashed_password=f"secured-hash-{payload.password}",
+                hashed_password=await hash_password(payload.password),
             )
             return await self.repository.create(new_user)
         except HTTPException:
